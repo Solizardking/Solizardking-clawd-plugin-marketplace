@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b10">
+<title>Clawd Wallet — Onchain, simplified.</title>
+<style>
+  :root { --bg:#0b0b10; --card:#15151d; --line:#262633; --text:#f2f2f5; --dim:#9a9aae; --claw:#ff5a3c; --claw2:#ff8a3c; --ok:#3ddc97; --warn:#ffc24b; }
+  * { box-sizing: border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; }
+  main { max-width: 440px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) 20px 40px; }
+  header { display:flex; align-items:center; gap:10px; margin-bottom: 22px; }
+  .logo { width:38px; height:38px; border-radius:12px; background: linear-gradient(135deg, var(--claw), var(--claw2)); display:grid; place-items:center; font-weight:800; }
+  h1 { font-size: 28px; line-height:1.15; margin: 6px 0 4px; letter-spacing:-0.02em; }
+  .tag { color: var(--dim); margin: 0 0 18px; }
+  .card { background: var(--card); border:1px solid var(--line); border-radius: 18px; padding: 18px; margin: 14px 0; }
+  ul.feat { list-style:none; padding:0; margin: 0 0 16px; }
+  ul.feat li { padding: 6px 0 6px 22px; position:relative; }
+  ul.feat li::before { content:"▸"; position:absolute; left:0; color: var(--claw); }
+  button { width:100%; border:0; border-radius: 14px; padding: 15px 16px; font: 600 16px/1 inherit; cursor:pointer; margin-top: 10px; }
+  button.primary { background: linear-gradient(135deg, var(--claw), var(--claw2)); color:#fff; }
+  button.ghost { background: transparent; color: var(--text); border:1px solid var(--line); }
+  button:disabled { opacity:.5; cursor: default; }
+  input { width:100%; background:#0f0f15; color:var(--text); border:1px solid var(--line); border-radius:12px; padding: 13px 12px; font-size:16px; margin-top:8px; }
+  label { font-size: 13px; color: var(--dim); display:block; margin-top: 12px; }
+  .addr { font: 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; background:#0f0f15; border:1px solid var(--line); padding:10px 12px; border-radius:12px; }
+  .row { display:flex; gap:10px; } .row > * { flex:1; }
+  .bal { font-size: 34px; font-weight: 700; letter-spacing:-0.02em; }
+  .dim { color: var(--dim); font-size: 14px; }
+  .terms { display:grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size:14px; }
+  .terms dt { color: var(--dim); } .terms dd { margin:0; word-break: break-all; }
+  .pill { display:inline-block; font-size:12px; padding:3px 9px; border-radius:99px; border:1px solid var(--line); color: var(--dim); }
+  .pill.main { color: var(--warn); border-color: var(--warn); }
+  .msg { font-size: 14px; margin-top: 10px; min-height: 20px; }
+  .msg.err { color: #ff7a7a; } .msg.ok { color: var(--ok); }
+  .hidden { display:none !important; }
+  footer { color: var(--dim); font-size: 12px; text-align:center; margin-top: 28px; }
+  a { color: var(--claw2); }
+</style>
+</head>
+<body>
+<main>
+  <header><div class="logo">🦞</div><div><strong>Clawd Wallet</strong><div class="dim">clawdcompute.us</div></div></header>
+
+  <!-- Start: choose how to create or open a wallet -->
+  <section id="v-start">
+    <h1>Onchain, simplified.</h1>
+    <p class="tag">A Solana wallet secured by the passkey on your iPhone.</p>
+    <div class="card">
+      <ul class="feat">
+        <li>Authenticate with Face ID or fingerprint</li>
+        <li>No seed phrase required at setup</li>
+        <li>Built-in wallet recovery</li>
+      </ul>
+      <button class="primary" id="btn-create">Create wallet with Face ID</button>
+      <button class="ghost" id="btn-unlock">I already have one — unlock</button>
+      <div class="msg" id="start-msg"></div>
+    </div>
+    <div class="card">
+      <div class="dim" style="margin-bottom:4px">Other ways in</div>
+      <button class="ghost hidden" id="btn-para">Continue with Para (email + passkey)</button>
+      <button class="ghost" id="btn-backpack">Use Backpack</button>
+    </div>
+  </section>
+
+  <!-- Para email flow -->
+  <section id="v-para" class="hidden">
+    <h1>Continue with Para</h1>
+    <p class="tag">Para keeps your key split between this device and Para (MPC). Neither side holds the whole key.</p>
+    <div class="card">
+      <div id="para-email-step">
+        <label for="para-email">Email</label>
+        <input id="para-email" type="email" autocomplete="email" placeholder="you@example.com">
+        <button class="primary" id="btn-para-go">Continue</button>
+      </div>
+      <div id="para-code-step" class="hidden">
+        <label for="para-code">Verification code</label>
+        <input id="para-code" inputmode="numeric" autocomplete="one-time-code" placeholder="123456">
+        <button class="primary" id="btn-para-verify">Verify</button>
+      </div>
+      <div id="para-passkey-step" class="hidden">
+        <p class="dim">Finish with your passkey in the Para window.</p>
+        <button class="primary" id="btn-para-passkey">Open passkey window</button>
+      </div>
+      <button class="ghost" data-back>Back</button>
+      <div class="msg" id="para-msg"></div>
+    </div>
+  </section>
+
+  <!-- Wallet home -->
+  <section id="v-home" class="hidden">
+    <div class="row" style="align-items:center"><h1 style="flex:2">Your wallet</h1><span class="pill" id="net-pill">devnet</span></div>
+    <div class="card">
+      <div class="dim">Balance</div>
+      <div class="bal" id="bal">—</div>
+      <label>Address</label>
+      <div class="addr" id="addr"></div>
+      <div class="row">
+        <button class="ghost" id="btn-copy">Copy</button>
+        <button class="ghost" id="btn-refresh">Refresh</button>
+      </div>
+      <div class="dim" id="provider-line" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="recovery-card">
+      <strong>Recovery</strong>
+      <p class="dim">Your passkey syncs through iCloud Keychain, so a new iPhone with your Apple ID can unlock this wallet. Add a second passkey (another device or a security key) for a backup that doesn't depend on one account.</p>
+      <button class="ghost" id="btn-backup-passkey">Add a backup passkey</button>
+      <button class="ghost" id="btn-export">Download encrypted backup</button>
+    </div>
+    <div class="msg" id="home-msg"></div>
+  </section>
+
+  <!-- Review + sign a prepared transfer -->
+  <section id="v-sign" class="hidden">
+    <h1>Review transfer</h1>
+    <p class="tag">Check every line. Approving signs on this device with your passkey and sends it.</p>
+    <div class="card">
+      <dl class="terms" id="terms"></dl>
+      <div class="dim" id="verify-line" style="margin-top:12px"></div>
+      <button class="primary" id="btn-approve">Approve with Face ID</button>
+      <button class="ghost" id="btn-reject">Reject</button>
+      <div class="msg" id="sign-msg"></div>
+    </div>
+  </section>
+
+  <!-- Done -->
+  <section id="v-done" class="hidden">
+    <h1 id="done-title">Done</h1>
+    <div class="card"><p id="done-body"></p><p class="dim">You can close this page and go back to the chat.</p></div>
+  </section>
+
+  <footer>Keys never leave your device. Clawd never asks for a seed phrase.<br>Crypto is risky; nothing here is financial advice.</footer>
+</main>
+<script src="/wallet/wallet.js" type="module"></script>
+</body>
+</html>

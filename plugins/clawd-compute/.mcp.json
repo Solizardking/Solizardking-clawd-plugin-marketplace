@@ -1,1 +1,34 @@
-{"_optionalServers":{"_comment":"Optional local servers — NOT enabled by default and NOT loaded from this block. backpack-trading is a local, user-side-signing Backpack trading server (testnet by default, master switch off, user-set caps required). To enable it, copy its entry into mcpServers and read servers/backpack-trading/README.md first. Never put API keys or seeds in this file — the server reads them from its own environment.","backpack-trading":{"args":["${CLAUDE_PLUGIN_ROOT}/servers/backpack-trading/server.mjs"],"command":"node"}},"mcpServers":{"clawd-compute":{"type":"http","url":"https://mcp.clawdcompute.us/mcp"},"pumpai":{"type":"http","url":"https://pumpai.ai/mcp"},"clawd-equities":{"type":"http","url":"https://mcp.equities.clawdcompute.us/mcp"},"solana-dev":{"type":"http","url":"https://mcp.solana.com/mcp"}}}
+{
+  "_optionalServers": {
+    "_comment": "Optional local servers \u2014 NOT enabled by default and NOT loaded from this block. backpack-trading is a local, user-side-signing Backpack trading server (testnet by default, master switch off, user-set caps required). To enable it, copy its entry into mcpServers and read servers/backpack-trading/README.md first. Never put API keys or seeds in this file \u2014 the server reads them from its own environment.",
+    "backpack-trading": {
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/servers/backpack-trading/server.mjs"
+      ],
+      "command": "node"
+    },
+    "compute-apps": {
+      "type": "http",
+      "url": "https://mcp.clawdcompute.us/apps/mcp",
+      "_comment": "Apps shelf: marketplace tools, MCP Apps cards, Face ID passkey Solana wallet, deep links. Enable only after the service is mounted at this path. See servers/compute-apps/README.md."
+    }
+  },
+  "mcpServers": {
+    "clawd-compute": {
+      "type": "http",
+      "url": "https://mcp.clawdcompute.us/mcp"
+    },
+    "pumpai": {
+      "type": "http",
+      "url": "https://pumpai.ai/mcp"
+    },
+    "clawd-equities": {
+      "type": "http",
+      "url": "https://mcp.equities.clawdcompute.us/mcp"
+    },
+    "solana-dev": {
+      "type": "http",
+      "url": "https://mcp.solana.com/mcp"
+    }
+  }
+}

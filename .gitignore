@@ -3,3 +3,6 @@
 house.json
 *.key
 node_modules
+node_modules/
+plugins/clawd-compute/servers/compute-apps/node_modules/
+plugins/clawd-compute/servers/compute-apps/public/vendor/

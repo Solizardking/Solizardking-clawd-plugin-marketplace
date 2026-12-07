@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>/*CSS*/</style></head><body>
+<h3>🦞 Open in your wallet</h3><div class="dim" id="sub"></div>
+<div id="btns" class="row" style="margin:10px 0"></div>
+<div class="card" id="pay" style="display:none"><div class="dim">Solana Pay request</div><div class="mono" id="payurl"></div><div class="row" style="margin-top:8px"><button id="paycopy">Copy</button><button class="primary" id="payopen">Open in wallet</button></div></div>
+<div class="dim">These links only open a page. You review and approve inside your wallet.</div>
+<script>/*BRIDGE*/
+const show = (sc) => { if (!sc || !sc.open_in) return;
+  document.getElementById('sub').textContent = `${sc.action} · ${sc.cluster}`;
+  const b = document.getElementById('btns');
+  b.innerHTML = `<button class="primary" data-link="${esc(sc.clawd)}">Clawd wallet ↗</button>` + Object.values(sc.open_in).map((l) => `<button data-link="${esc(l.url)}">${esc(l.wallet)} ↗</button>`).join('');
+  if (sc.solana_pay) { document.getElementById('pay').style.display = ''; document.getElementById('payurl').textContent = sc.solana_pay;
+    document.getElementById('paycopy').onclick = async (e) => { try { await navigator.clipboard.writeText(sc.solana_pay); e.target.textContent = 'Copied ✓'; } catch {} };
+    document.getElementById('payopen').onclick = () => Bridge.openLink(sc.solana_pay); }
+  Bridge.size(); };
+document.addEventListener('click', (e) => { const t = e.target.closest('[data-link]'); if (t) Bridge.openLink(t.dataset.link); });
+Bridge.on('ui/notifications/tool-result', (r) => show(r?.structuredContent));
+Bridge.init('clawd-deeplink-card');
+</script></body></html>
