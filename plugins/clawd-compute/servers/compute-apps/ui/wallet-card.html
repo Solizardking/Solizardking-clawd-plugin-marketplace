@@ -1,0 +1,58 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>/*CSS*/
+.bal{font-size:28px;font-weight:700}.feat{margin:6px 0 10px;padding-left:0;list-style:none}.feat li:before{content:"▸ ";color:var(--claw)}
+.pill{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:2px 8px;color:var(--dim)}</style></head><body>
+<div class="row" style="justify-content:space-between"><h3>🦞 Clawd wallet</h3><span class="pill" id="net"></span></div>
+<div id="body"></div>
+<script>/*BRIDGE*/
+let S = null, timer = null, pairId = null;
+const FEAT = ['Authenticate with Face ID or fingerprint', 'No seed phrase required at setup', 'Built-in wallet recovery'];
+function view() {
+  const el = document.getElementById('body'); document.getElementById('net').textContent = S.cluster;
+  if (S.address) {
+    el.innerHTML = `<div class="card"><div class="dim">Balance</div><div class="bal">${S.balance ? esc(S.balance.sol) + ' SOL' : '—'}</div><div class="mono">${esc(S.address)}</div>${S.balance_error ? `<div class="dim">${esc(S.balance_error)}</div>` : ''}<div class="row" style="margin-top:10px"><button data-act="refresh">Refresh</button><button data-act="receive">Receive</button><button class="primary" data-act="send">Send…</button></div></div><div id="sendbox"></div>`;
+  } else {
+    const p = S.providers;
+    el.innerHTML = `<div class="card"><h3>Onchain, simplified.</h3><ul class="feat">${FEAT.map((f) => `<li>${esc(f)}</li>`).join('')}</ul><div class="row"><button class="primary" data-act="create">Create wallet with Face ID</button><button data-act="unlock">Unlock</button></div><div id="pairmsg" class="dim" style="margin-top:8px"></div></div><div class="row"><button data-link="${esc(p.backpack.link)}">Use Backpack ↗</button>${p.para.enabled ? `<button data-act="para">Continue with Para</button>` : ''}</div>`;
+  }
+  Bridge.size();
+}
+async function pair(intent) {
+  const r = await Bridge.callTool('wallet_pair_start', { intent, cluster: S.cluster });
+  const sc = r.structuredContent; pairId = sc.pair_id;
+  document.getElementById('pairmsg').innerHTML = `Opened the wallet page — approve with Face ID there. <button data-link="${esc(sc.links.clawd)}">Open again ↗</button>`;
+  Bridge.openLink(sc.links.clawd);
+  clearInterval(timer);
+  timer = setInterval(async () => {
+    try { const s = (await Bridge.callTool('wallet_pair_status', { pair_id: pairId })).structuredContent;
+      if (s.status === 'paired') { clearInterval(timer); S.address = s.address; const b = await Bridge.callTool('wallet_balance', { address: s.address, cluster: S.cluster }).catch(() => null); S.balance = b?.structuredContent || null; view(); }
+    } catch { clearInterval(timer); document.getElementById('pairmsg').textContent = 'Pairing expired. Start again.'; }
+  }, 2500);
+}
+function sendForm() {
+  document.getElementById('sendbox').innerHTML = `<div class="card"><h3>Send SOL</h3><input id="to" placeholder="Recipient address" style="width:100%;padding:9px;margin:4px 0;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--fg)"><input id="amt" placeholder="Amount (SOL)" inputmode="decimal" style="width:100%;padding:9px;margin:4px 0;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--fg)"><button class="primary" data-act="prepare">Prepare transfer</button><div class="dim" id="sendmsg" style="margin-top:6px">Nothing is sent until you approve with Face ID on the wallet page.</div></div>`; Bridge.size();
+}
+async function prepare() {
+  const to = document.getElementById('to').value.trim(), amt = document.getElementById('amt').value.trim(), m = document.getElementById('sendmsg');
+  try {
+    const r = await Bridge.callTool('wallet_prepare_transfer', { from: S.address, to, amount_sol: amt, cluster: S.cluster });
+    if (r.isError) throw new Error(r.content?.[0]?.text || 'failed');
+    const sc = r.structuredContent;
+    m.innerHTML = `Unsigned draft ready: <b>${esc(sc.amount_sol)} SOL</b> → <span class="mono">${esc(sc.to)}</span><div class="row" style="margin-top:8px"><button class="primary" data-link="${esc(sc.review_url)}">Review &amp; approve ↗</button><button data-link="${esc(sc.open_in.backpack.url)}">In Backpack ↗</button></div><div id="pst" class="dim" style="margin-top:6px">Waiting for approval…</div>`;
+    Bridge.openLink(sc.review_url); Bridge.size();
+    const t = setInterval(async () => { try { const s = (await Bridge.callTool('wallet_proposal_status', { proposal_id: sc.proposal_id })).structuredContent;
+      if (s.status !== 'pending') { clearInterval(t); document.getElementById('pst').textContent = s.status === 'submitted' ? `Sent ✓ ${s.signature}` : 'Rejected — nothing was sent.'; } } catch { clearInterval(t); } }, 3000);
+  } catch (e) { m.textContent = e.message; }
+}
+document.addEventListener('click', async (e) => {
+  const l = e.target.closest('[data-link]'); if (l) return Bridge.openLink(l.dataset.link);
+  const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;
+  if (a === 'create' || a === 'unlock') return pair(a).catch((x) => { document.getElementById('pairmsg').textContent = x.message; });
+  if (a === 'para') return Bridge.openLink(`${S.base_url}/wallet?action=create&provider=para`);
+  if (a === 'receive') return Bridge.openLink(`${S.base_url}/wallet?action=receive`);
+  if (a === 'send') return sendForm();
+  if (a === 'prepare') return prepare();
+  if (a === 'refresh') { const b = await Bridge.callTool('wallet_balance', { address: S.address, cluster: S.cluster }).catch(() => null); if (b?.structuredContent) { S.balance = b.structuredContent; view(); } }
+});
+Bridge.on('ui/notifications/tool-result', (r) => { const sc = r?.structuredContent; if (sc?.providers) { S = sc; view(); } });
+Bridge.init('clawd-wallet-card');
+</script></body></html>

@@ -1,0 +1,28 @@
+{
+  "name": "@clawd/compute-apps",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Clawd Compute apps shelf: plugin-marketplace tools, MCP Apps interactive cards, wallet deep links, and a Face ID passkey Solana wallet (OWS-shaped vault, keys never leave the device).",
+  "main": "src/server.mjs",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "build:wallets": "esbuild src/vendor/wallets-entry.mjs --bundle --minify --format=iife --platform=browser --define:process.env.NODE_ENV=\\\"production\\\" --define:global=globalThis --outfile=public/vendor/wallets.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@solana/web3.js": "^1.98.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@getpara/solana-web3.js-v1-integration": "3.31.0",
+    "@getpara/web-sdk": "3.31.0",
+    "@open-wallet-standard/core": "^1.4.5",
+    "@playwright/test": "^1.50.0",
+    "esbuild": "^0.25.0"
+  }
+}

@@ -41,7 +41,7 @@ def load_json(path):
 
 def main():
     # 1. Parse every JSON file in the repo.
-    json_files = sorted(p for p in ROOT.rglob("*.json") if ".git" not in p.parts)
+    json_files = sorted(p for p in ROOT.rglob("*.json") if ".git" not in p.parts and "node_modules" not in p.parts)
     for p in json_files:
         load_json(p)
     notes.append(f"parsed {len(json_files)} JSON files")
