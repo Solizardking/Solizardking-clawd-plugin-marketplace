@@ -25,7 +25,7 @@ random Ed25519 seed --AES-GCM(aad = address)--> ciphertext  =  OWS-shaped vault 
 - **Signing:** the server only builds *unsigned* v0 System transfers (capped by `CLAWD_MAX_PROPOSAL_SOL`, default 1). The wallet page decodes the transaction **from its bytes**, refuses anything that isn't exactly one System transfer or that differs from the proposal, asks for Face ID, signs on the device and submits to RPC. No tool in this server signs or broadcasts.
 - Devnet is the default cluster. Mainnet is selectable per request and always labelled "real funds" on the review screen.
 
-OWS note: the vault uses OWS-style fields (`ows_version`, CAIP-2 `accounts`, `crypto` block) so it can be mapped to an OWS vault, but it is not produced by `@open-wallet-standard/core`. Interop is not tested here.
+OWS: the sealed key is the same Ed25519 key an OWS vault holds. `test/ows-interop.test.mjs` imports the seed into a real OWS vault (`@open-wallet-standard/core` 1.4.5) and checks the Solana address and the signature over the same transaction are identical. There is no page button that exports the seed to OWS, on purpose: that would put the raw key on screen. Moving a wallet into a local OWS vault needs a deliberate, owner-approved export step that isn't built.
 
 ## Run
 
